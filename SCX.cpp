@@ -67,6 +67,7 @@ bool loadJob(const std::string& txtPath, InputJob& job)
 
 int main(int argc, char** argv)
 {
+    SetConsoleOutputCP(CP_UTF8);
     if (argc <= 1)
     {
        
