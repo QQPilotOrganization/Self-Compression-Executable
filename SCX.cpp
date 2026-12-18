@@ -69,10 +69,11 @@ int main(int argc, char** argv)
 {
     if (argc <= 1)
     {
-        std::wcout << L"使用方法: " << argv[0] << L" txt文件 [输出exe]\n";
+       
+        std::cout << "使用方法: " << argv[0] << " [txt文件] [txt文件...]" << " \n";
         return 1;
     }
-
+    
     std::vector<InputJob> jobs;
     int exitCode = 0;
     for (int i = 1; i < argc; ++i)
@@ -82,19 +83,25 @@ int main(int argc, char** argv)
         {
             jobs.push_back(std::move(job));
         }
-        else
+        else if (std::strcmp(argv[i],"-h"))
+        {
+            std::cout << "使用方法: " << argv[0] << " [txt文件] [txt文件...]" << " \n";
+
+
+            return 1;
+        }
         {
             ++exitCode;
         }
     }
 
-    for (const auto& job : jobs)
-    {
-        for (const auto& [source, target] : job.mappings)
-        {
-            std::wcout << source << L"-" << target << std::endl;
-        }
-    }
+    //for (const auto& job : jobs)
+    //{
+    //    for (const auto& [source, target] : job.mappings)
+    //    {
+    //        std::wcout << source << L"-" << target << std::endl;
+    //    }
+    //}
 
     show_console_cursor(false);
 
@@ -110,7 +117,7 @@ int main(int argc, char** argv)
             option::ShowElapsedTime{ true },
             option::ShowRemainingTime{ true },
             option::PrefixText{ prefix },
-            option::PostfixText{ "准备中" },
+            //option::PostfixText{ "准备中" },
             option::Start{ "[ " },
             option::Fill{ "=" },
             option::Lead{ ">" },
@@ -131,18 +138,18 @@ int main(int argc, char** argv)
             std::string postfix;
             if (progress.current.empty())
             {
-                if (progress.total == 0)
-                {
-                    postfix = "无文件";
-                }
-                else if (progress.done >= progress.total)
-                {
-                    postfix = "完成";
-                }
-                else
-                {
-                    postfix = "扫描中";
-                }
+                //if (progress.total == 0)
+                //{
+                //    postfix = "无文件";
+                //}
+                //else if (progress.done >= progress.total)
+                //{
+                //    postfix = "完成";
+                //}
+                //else
+                //{
+                //    postfix = "扫描中";
+                //}
             }
             else
             {

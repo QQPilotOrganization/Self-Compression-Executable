@@ -155,6 +155,7 @@ std::string generateCArray(const char* name, const std::vector<std::string>& val
 
 std::string generateProgramSource(const std::wstring& archiveName, const std::vector<Entry>& entries)
 {
+
     std::vector<std::string> sources;
     std::vector<std::string> targets;
     sources.reserve(entries.size());
@@ -175,14 +176,17 @@ std::string generateProgramSource(const std::wstring& archiveName, const std::ve
     return mainWriter.str();
 }
 } // namespace
+const char* MainFile = "ZipCompress.c";
+const char* MiniZcFile = "miniz.c";
+const char* MiniZhFile = "miniz.h";
 
 BuildResult buildZipExecutable(const std::wstring& archiveName, const std::vector<Entry>& entries)
 {
     BuildResult result;
 
-    if (!writeTextFile("miniz.h", MiniZH) ||
-        !writeTextFile("miniz.c", MiniZC) ||
-        !writeTextFile("ZipCompress.c", generateProgramSource(archiveName, entries)))
+    if (!writeTextFile(MiniZhFile, MiniZH) ||
+        !writeTextFile(MiniZcFile, MiniZC) ||
+        !writeTextFile(MainFile, generateProgramSource(archiveName, entries)))
     {
         result.message = "failed to write generated source files";
         return result;
@@ -205,11 +209,11 @@ BuildResult buildZipExecutable(const std::wstring& archiveName, const std::vecto
     int rc = tcc_set_output_type(state, TCC_OUTPUT_EXE);
     if (rc == 0)
     {
-        rc = tcc_add_file(state, "ZipCompress.c");
+        rc = tcc_add_file(state, MainFile);
     }
     if (rc == 0)
     {
-        rc = tcc_add_file(state, "miniz.c");
+        rc = tcc_add_file(state, MiniZcFile);
     }
     if (rc == 0)
     {
@@ -225,5 +229,9 @@ BuildResult buildZipExecutable(const std::wstring& archiveName, const std::vecto
     }
 
     result.ok = true;
+    std::error_code ec;
+    std::filesystem::remove(std::filesystem::path(MainFile), ec);
+    std::filesystem::remove(std::filesystem::path(MiniZcFile), ec);
+    std::filesystem::remove(std::filesystem::path(MiniZhFile),ec);
     return result;
 }
