@@ -1,0 +1,8 @@
+target:g.zip
+.gitmodules|.gitmodules
+indicators.hpp|indicators.hpp
+utfcpp|utfcpp
+SCX.vcxproj.user|g.user
+utfcpp\API_REFERENCE.md|API_REFERENCE.md
+utfcpp\README.md|readme.md
+\测试\你好.txt|你好.txt

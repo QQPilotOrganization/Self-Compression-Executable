@@ -1,0 +1,6 @@
+[submodule "utfcpp"]
+	path = utfcpp
+	url = https://github.com/nemtrif/utfcpp
+[submodule "indicators"]
+	path = indicators
+	url = https://github.com/p-ranav/indicators
