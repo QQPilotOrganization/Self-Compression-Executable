@@ -1,0 +1,6 @@
+target:SCXRelease.zip
+include|include
+lib|lib
+libtcc.dll|libtcc.dll
+README.md|README.md
+SCX.exe|SCX.exe

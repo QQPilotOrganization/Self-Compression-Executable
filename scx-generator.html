@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCX 清单生成器</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #18212f;
+    --muted: #667085;
+    --line: #d9e0ea;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --danger: #dc2626;
+    --code-bg: #0f172a;
+    --code-text: #d7e2f4;
+    --radius: 12px;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 420px at 8% -10%, #dbeafe 0, transparent 60%),
+      radial-gradient(700px 400px at 100% 0, #ccfbf1 0, transparent 55%),
+      var(--bg);
+    color: var(--text);
+  }
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 36px 20px 56px;
+  }
+  header { margin-bottom: 24px; }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    letter-spacing: 0.3px;
+  }
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  code {
+    font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+    font-size: 0.92em;
+    background: #eef2f8;
+    border-radius: 5px;
+    padding: 1px 6px;
+    color: #1e3a8a;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    padding: 22px;
+  }
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  input[type="text"] {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input[type="text"]::placeholder { color: #98a2b3; }
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  }
+  .hint {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 4px 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .section-divider {
+    height: 1px;
+    background: #edf0f5;
+    margin: 18px 0;
+  }
+  .root-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .root-status {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.6;
+    word-break: break-all;
+  }
+  .root-status strong { color: #1e3a8a; font-weight: 600; }
+  .file-browser {
+    margin-top: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fbfdff;
+  }
+  .file-browser[hidden] { display: none; }
+  .browser-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    border-bottom: 1px solid #edf0f5;
+    background: #fff;
+  }
+  .browser-toolbar input[type="text"] {
+    flex: 1 1 180px;
+    height: 34px;
+    font-size: 13px;
+  }
+  .file-list {
+    max-height: 240px;
+    overflow: auto;
+    padding: 4px 0;
+  }
+  .file-item {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 12px;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .file-item:hover { background: #eff6ff; }
+  .file-item input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .file-item .path {
+    font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+    font-size: 12px;
+    color: #344054;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .file-item .size {
+    color: #98a2b3;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .file-empty {
+    padding: 18px 12px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .browser-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px;
+    border-top: 1px solid #edf0f5;
+    background: #fff;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .browser-footer .footer-ops { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mini-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: #475467;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .mini-btn:hover { background: #f8fafc; border-color: #cbd5e1; color: var(--text); }
+  .mini-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .mini-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; }
+  .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .rows-head {
+    display: none;
+    grid-template-columns: 28px minmax(0, 1fr) 14px minmax(0, 1fr) 104px;
+    gap: 8px;
+    padding: 0 4px 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .rows-head.show { display: grid; }
+  #rows { display: flex; flex-direction: column; gap: 8px; }
+  .row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 14px minmax(0, 1fr) 104px;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 4px;
+    border-radius: 8px;
+  }
+  .row:hover { background: #f8fafc; }
+  .row .idx {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .row .sep { color: var(--muted); text-align: center; font-family: Consolas, monospace; }
+  .row .ops { display: flex; gap: 4px; justify-content: flex-end; }
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: #475467;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .icon-btn:hover { background: #eef4ff; border-color: #bfdbfe; color: var(--accent); }
+  .icon-btn.remove:hover { background: #fef2f2; border-color: #fecaca; color: var(--danger); }
+  .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .empty {
+    padding: 18px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+  }
+  .add-row {
+    margin-top: 10px;
+    width: 100%;
+    height: 38px;
+    border: 1px dashed #93c5fd;
+    background: #eff6ff;
+    color: var(--accent);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .add-row:hover { background: #dbeafe; border-color: var(--accent); }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #edf0f5;
+  }
+  .btn {
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .btn.small { height: 34px; padding: 0 12px; font-size: 12.5px; }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.primary:disabled:hover { background: var(--accent); border-color: var(--accent); }
+  .btn.danger { color: var(--danger); }
+  .btn.danger:hover { background: #fef2f2; border-color: #fecaca; }
+  .preview-card { position: sticky; top: 20px; }
+  .preview-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .preview-head span:last-child { color: var(--muted); font-weight: 400; font-size: 12px; }
+  #preview {
+    margin: 0;
+    min-height: 280px;
+    max-height: 520px;
+    overflow: auto;
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    word-break: break-all;
+    border: 1px solid #1e293b;
+  }
+  .toast {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.25);
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    max-width: 360px;
+    line-height: 1.5;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .preview-card { position: static; }
+    .rows-head { display: none; }
+    .row {
+      grid-template-columns: 24px minmax(0, 1fr);
+      padding: 10px;
+      border: 1px solid #edf0f5;
+      background: #fafcff;
+    }
+    .row .sep { display: none; }
+    .row .src-col, .row .dst-col { grid-column: 2; }
+    .row .ops { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>SCX 清单生成器</h1>
+    <p>
+      可视化生成 SCX 命令行工具所需的输入清单：设置压缩包名，填写 <code>源路径 | 压缩包内名称</code> 映射，
+      一键下载 <code>.SCX</code>（UTF-8 文本）清单文件。
+    </p>
+  </header>
+
+  <div class="layout">
+    <section class="card">
+      <div class="field">
+        <label for="archiveName">压缩包名（target）</label>
+        <input id="archiveName" type="text" value="g.zip" placeholder="ZIP.zip" autocomplete="off" spellcheck="false">
+        <p class="hint">生成的 exe：<code id="exeHint">g.exe</code>；压缩包默认 <code>ZIP.zip</code>。</p>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="section-title">
+        <span>从根目录选择文件（可选）</span>
+        <span class="hint" style="margin:0">自动填充源路径与压缩包内名称</span>
+      </div>
+      <div class="root-actions">
+        <button class="btn small" id="pickRootBtn" type="button">选择根目录</button>
+        <button class="btn small" id="pickFilesBtn" type="button" disabled>选择文件...</button>
+        <button class="btn small" id="clearRootBtn" type="button" disabled>清除根目录</button>
+      </div>
+      <div class="root-status" id="rootStatus">未选择根目录。选择后可在其中勾选文件，或点击「选择文件...」多选。</div>
+      <div class="hint" id="rootHint" hidden>
+        浏览器不会暴露磁盘绝对路径：源路径 = 文件相对根目录的路径（Windows 反斜杠），压缩包内名称 = 同一相对路径（正斜杠）。
+      </div>
+
+      <div class="file-browser" id="fileBrowser" hidden>
+        <div class="browser-toolbar">
+          <input id="fileFilter" type="text" placeholder="筛选文件路径..." autocomplete="off" spellcheck="false">
+          <button class="mini-btn" id="selectVisibleBtn" type="button">全选当前</button>
+          <button class="mini-btn" id="clearSelectionBtn" type="button">清空选择</button>
+        </div>
+        <div class="file-list" id="fileList"></div>
+        <div class="browser-footer">
+          <span id="selectedCount">已选 0 个文件</span>
+          <div class="footer-ops">
+            <button class="mini-btn primary" id="addSelectedBtn" type="button" disabled>添加所选到映射</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="section-title">
+        <span>文件映射</span>
+        <span class="hint" style="margin:0">目录映射会递归保留子目录结构</span>
+      </div>
+
+      <div class="rows-head show" id="rowsHead">
+        <span>#</span>
+        <span>源路径（文件 / 目录）</span>
+        <span></span>
+        <span>压缩包内名称</span>
+        <span></span>
+      </div>
+      <div id="rows"></div>
+
+      <button class="add-row" id="addRow" type="button">+ 添加映射</button>
+
+      <div class="actions">
+        <button class="btn primary" id="downloadBtn" type="button">下载清单 (.SCX)</button>
+        <button class="btn" id="copyBtn" type="button">复制文本</button>
+        <button class="btn" id="importBtn" type="button">导入清单</button>
+        <input id="importFile" type="file" accept=".scx,.SCX,.txt,text/plain" hidden>
+        <button class="btn danger" id="clearBtn" type="button">清空</button>
+      </div>
+    </section>
+
+    <aside class="card preview-card">
+      <div class="preview-head">
+        <span>清单预览</span>
+        <span id="rowStats">0 条映射</span>
+      </div>
+      <pre id="preview"></pre>
+      <p class="hint">
+        保存为 UTF-8 文本，默认扩展名 <code>.SCX</code>，可直接传给 <code>SCX.exe</code>。
+        空目标名会回退为源文件名（目录取目录名）。
+      </p>
+    </aside>
+  </div>
+</div>
+
+<template id="rowTemplate">
+  <div class="row">
+    <span class="idx">1</span>
+    <div class="src-col" style="min-width:0"><input class="src" type="text" placeholder="例如 utfcpp 或 utfcpp\README.md" autocomplete="off" spellcheck="false"></div>
+    <span class="sep">|</span>
+    <div class="dst-col" style="min-width:0"><input class="dst" type="text" placeholder="例如 utfcpp 或 readme.md" autocomplete="off" spellcheck="false"></div>
+    <div class="ops">
+      <button class="icon-btn up" type="button" data-action="up" title="上移">↑</button>
+      <button class="icon-btn down" type="button" data-action="down" title="下移">↓</button>
+      <button class="icon-btn remove" type="button" data-action="remove" title="删除">×</button>
+    </div>
+  </div>
+</template>
+
+<input id="folderPicker" type="file" webkitdirectory multiple hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const rowsEl = document.getElementById('rows');
+  const rowsHead = document.getElementById('rowsHead');
+  const archiveInput = document.getElementById('archiveName');
+  const exeHint = document.getElementById('exeHint');
+  const previewEl = document.getElementById('preview');
+  const statsEl = document.getElementById('rowStats');
+  const template = document.getElementById('rowTemplate');
+  const toastEl = document.getElementById('toast');
+
+  const pickRootBtn = document.getElementById('pickRootBtn');
+  const pickFilesBtn = document.getElementById('pickFilesBtn');
+  const clearRootBtn = document.getElementById('clearRootBtn');
+  const rootStatusEl = document.getElementById('rootStatus');
+  const rootHintEl = document.getElementById('rootHint');
+  const fileBrowser = document.getElementById('fileBrowser');
+  const fileFilter = document.getElementById('fileFilter');
+  const fileListEl = document.getElementById('fileList');
+  const selectedCountEl = document.getElementById('selectedCount');
+  const addSelectedBtn = document.getElementById('addSelectedBtn');
+  const folderPicker = document.getElementById('folderPicker');
+
+  const supportsDirectoryPicker = typeof window.showDirectoryPicker === 'function';
+  const supportsOpenFilePicker = typeof window.showOpenFilePicker === 'function';
+  const supportsWebkitDirectory = 'webkitdirectory' in document.createElement('input');
+
+  let toastTimer = null;
+  let rootName = '';
+  let rootHandle = null;
+  let rootFiles = []; // { rel, name, size, handle? }
+  const selected = new Set();
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  }
+
+  function cleanTarget() {
+    const value = archiveInput.value.trim();
+    return value || 'ZIP.zip';
+  }
+
+  function stemOf(archiveName) {
+    const base = archiveName.replace(/^.*[\\/]/, '');
+    const stripped = base.replace(/\.(zip|exe)$/i, '');
+    return (stripped || 'list').replace(/[\\/:*?"<>|]+/g, '_');
+  }
+
+  /* ---------- 映射行 ---------- */
+
+  function createRowElement() {
+    const fragment = template.content.cloneNode(true);
+    return fragment.querySelector('.row');
+  }
+
+  function appendRowElement(focus) {
+    const row = createRowElement();
+    rowsEl.appendChild(row);
+    if (focus) row.querySelector('.src').focus();
+    return row;
+  }
+
+  function addRow(focus) {
+    const row = appendRowElement(focus);
+    refresh();
+    return row;
+  }
+
+  function refresh() {
+    const rows = Array.from(rowsEl.querySelectorAll('.row'));
+    rows.forEach((row, index) => {
+      row.querySelector('.idx').textContent = String(index + 1);
+      const up = row.querySelector('.up');
+      const down = row.querySelector('.down');
+      up.disabled = index === 0;
+      down.disabled = index === rows.length - 1;
+    });
+
+    rowsHead.classList.toggle('show', rows.length > 0);
+
+    const empty = rowsEl.querySelector('.empty');
+    if (rows.length === 0) {
+      if (!empty) {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'empty';
+        placeholder.textContent = '还没有映射，点击下方按钮添加第一条，或从根目录选择文件。';
+        rowsEl.appendChild(placeholder);
+      }
+    } else if (empty) {
+      empty.remove();
+    }
+
+    const target = cleanTarget();
+    exeHint.textContent = stemOf(target) + '.exe';
+
+    const lines = ['target:' + target];
+    let count = 0;
+    rows.forEach((row) => {
+      const source = row.querySelector('.src').value.trim();
+      const dest = row.querySelector('.dst').value.trim();
+      if (!source) return;
+      lines.push(source + '|' + dest);
+      ++count;
+    });
+
+    statsEl.textContent = count + ' 条映射';
+    previewEl.textContent = lines.join('\r\n') + '\r\n';
+  }
+
+  function applyEntries(relPaths) {
+    // 移除完全空白的占位行
+    rowsEl.querySelectorAll('.row').forEach((row) => {
+      if (!row.querySelector('.src').value.trim() && !row.querySelector('.dst').value.trim()) {
+        row.remove();
+      }
+    });
+
+    const existing = new Map();
+    rowsEl.querySelectorAll('.row').forEach((row) => {
+      const src = row.querySelector('.src').value.trim();
+      if (!src) return;
+      existing.set(src.replace(/\//g, '\\').toLowerCase(), row);
+    });
+
+    let added = 0;
+    let updated = 0;
+    let skipped = 0;
+
+    relPaths.forEach((rel) => {
+      const source = rel.replace(/\//g, '\\');
+      const dest = rel;
+      const key = source.toLowerCase();
+
+      if (existing.has(key)) {
+        const row = existing.get(key);
+        if (!row.querySelector('.dst').value.trim()) {
+          row.querySelector('.dst').value = dest;
+          ++updated;
+        } else {
+          ++skipped;
+        }
+        return;
+      }
+
+      const row = appendRowElement(false);
+      row.querySelector('.src').value = source;
+      row.querySelector('.dst').value = dest;
+      existing.set(key, row);
+      ++added;
+    });
+
+    refresh();
+    let message = '已添加 ' + added + ' 条映射';
+    if (updated) message += '，补全 ' + updated + ' 条';
+    if (skipped) message += '，跳过 ' + skipped + ' 条重复';
+    showToast(message);
+  }
+
+  /* ---------- 根目录与文件选择 ---------- */
+
+  function resetRoot() {
+    rootName = '';
+    rootHandle = null;
+    rootFiles = [];
+    selected.clear();
+    fileFilter.value = '';
+    fileBrowser.hidden = true;
+    rootHintEl.hidden = true;
+    fileListEl.innerHTML = '';
+    pickFilesBtn.disabled = true;
+    clearRootBtn.disabled = true;
+    rootStatusEl.textContent = '未选择根目录。选择后可在其中勾选文件，或点击「选择文件...」多选。';
+  }
+
+  function updateRootUI() {
+    if (!rootName) return;
+    rootStatusEl.textContent = '';
+    const strong = document.createElement('strong');
+    strong.textContent = rootName;
+    rootStatusEl.appendChild(document.createTextNode('根目录：'));
+    rootStatusEl.appendChild(strong);
+    rootStatusEl.appendChild(document.createTextNode(' · 共 ' + rootFiles.length + ' 个文件'));
+    clearRootBtn.disabled = false;
+    pickFilesBtn.disabled = !(rootHandle && supportsOpenFilePicker);
+    rootHintEl.hidden = false;
+    updateSelectedCount();
+  }
+
+  function updateSelectedCount() {
+    selectedCountEl.textContent = '已选 ' + selected.size + ' 个文件';
+    addSelectedBtn.disabled = selected.size === 0;
+  }
+
+  function visibleFiles() {
+    const keyword = fileFilter.value.trim().toLowerCase();
+    if (!keyword) return rootFiles;
+    return rootFiles.filter((entry) => entry.rel.toLowerCase().includes(keyword));
+  }
+
+  function renderFileList() {
+    fileListEl.innerHTML = '';
+    if (!rootFiles.length) {
+      const empty = document.createElement('div');
+      empty.className = 'file-empty';
+      empty.textContent = '根目录下没有可读取的文件';
+      fileListEl.appendChild(empty);
+      updateSelectedCount();
+      return;
+    }
+
+    const files = visibleFiles();
+    if (!files.length) {
+      const empty = document.createElement('div');
+      empty.className = 'file-empty';
+      empty.textContent = '没有匹配筛选条件的文件';
+      fileListEl.appendChild(empty);
+      updateSelectedCount();
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    files.forEach((entry) => {
+      const label = document.createElement('label');
+      label.className = 'file-item';
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.dataset.rel = entry.rel;
+      checkbox.checked = selected.has(entry.rel);
+
+      const path = document.createElement('span');
+      path.className = 'path';
+      path.textContent = entry.rel;
+      path.title = entry.rel;
+
+      const size = document.createElement('span');
+      size.className = 'size';
+      size.textContent = formatSize(entry.size);
+
+      label.appendChild(checkbox);
+      label.appendChild(path);
+      label.appendChild(size);
+      fragment.appendChild(label);
+    });
+    fileListEl.appendChild(fragment);
+    updateSelectedCount();
+  }
+
+  async function walkDirectory(dirHandle, prefix, out) {
+    for await (const entry of dirHandle.values()) {
+      const rel = prefix ? prefix + '/' + entry.name : entry.name;
+      if (entry.kind === 'file') {
+        let file = null;
+        try {
+          file = await entry.getFile();
+        } catch (err) {
+          // 忽略无法读取的文件
+        }
+        out.push({
+          rel,
+          name: entry.name,
+          size: file ? file.size : 0,
+          handle: entry
+        });
+      } else if (entry.kind === 'directory') {
+        await walkDirectory(entry, rel, out);
+      }
+    }
+  }
+
+  async function setRootFromHandle(handle) {
+    rootName = handle.name;
+    rootHandle = handle;
+    rootFiles = [];
+    selected.clear();
+    fileFilter.value = '';
+    fileBrowser.hidden = false;
+    rootHintEl.hidden = false;
+    pickFilesBtn.disabled = true;
+    clearRootBtn.disabled = true;
+    rootStatusEl.textContent = '正在扫描目录：' + rootName + ' ...';
+    fileListEl.innerHTML = '<div class="file-empty">正在扫描目录...</div>';
+    updateSelectedCount();
+
+    const files = [];
+    try {
+      await walkDirectory(handle, '', files);
+    } catch (err) {
+      showToast('读取根目录失败：' + err.message);
+    }
+    files.sort((a, b) => a.rel.localeCompare(b.rel, undefined, { numeric: true }));
+    rootFiles = files;
+    updateRootUI();
+    renderFileList();
+    showToast('根目录 ' + rootName + '：' + rootFiles.length + ' 个文件');
+  }
+
+  function setRootFromFileList(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const firstRel = files[0].webkitRelativePath || files[0].name;
+    rootName = firstRel.split('/')[0] || 'root';
+    rootHandle = null;
+    selected.clear();
+    fileFilter.value = '';
+
+    rootFiles = files.map((file) => {
+      const parts = (file.webkitRelativePath || file.name).split('/');
+      const rel = parts.length > 1 ? parts.slice(1).join('/') : parts[0];
+      return { rel, name: file.name, size: file.size, handle: null };
+    }).filter((entry) => entry.rel)
+      .sort((a, b) => a.rel.localeCompare(b.rel, undefined, { numeric: true }));
+
+    fileBrowser.hidden = false;
+    rootHintEl.hidden = false;
+    updateRootUI();
+    renderFileList();
+    showToast('根目录 ' + rootName + '：' + rootFiles.length + ' 个文件');
+  }
+
+  async function pickRoot() {
+    if (supportsDirectoryPicker) {
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'read' });
+        await setRootFromHandle(handle);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (supportsWebkitDirectory) {
+          folderPicker.click();
+        } else {
+          showToast('无法打开文件夹选择器：' + (err && err.message ? err.message : '未知错误'));
+        }
+      }
+      return;
+    }
+    if (supportsWebkitDirectory) {
+      folderPicker.click();
+      return;
+    }
+    showToast('当前浏览器不支持文件夹选择，请使用 Chrome / Edge');
+  }
+
+  async function pickFiles() {
+    if (!rootHandle || !supportsOpenFilePicker) return;
+    let handles = null;
+    try {
+      handles = await window.showOpenFilePicker({ multiple: true, startIn: rootHandle });
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      try {
+        handles = await window.showOpenFilePicker({ multiple: true });
+      } catch (err2) {
+        if (err2 && err2.name === 'AbortError') return;
+        showToast('无法打开文件选择器：' + (err2 && err2.message ? err2.message : '未知错误'));
+        return;
+      }
+    }
+
+    const matched = [];
+    let outside = 0;
+    for (const handle of handles) {
+      const candidates = rootFiles.filter((entry) => entry.handle && entry.name === handle.name);
+      let found = null;
+      for (const candidate of candidates) {
+        try {
+          if (await handle.isSameEntry(candidate.handle)) {
+            found = candidate;
+            break;
+          }
+        } catch (err) {
+          // 忽略比较失败的文件
+        }
+      }
+      if (found) {
+        matched.push(found.rel);
+      } else {
+        ++outside;
+      }
+    }
+
+    if (matched.length) {
+      applyEntries(matched);
+    }
+    if (outside) {
+      showToast(matched.length
+        ? '已添加 ' + matched.length + ' 个文件；' + outside + ' 个不在根目录内，已忽略'
+        : '所选 ' + outside + ' 个文件不在根目录内，已忽略');
+    } else if (!matched.length) {
+      showToast('没有可添加的文件');
+    }
+  }
+
+  /* ---------- 事件绑定 ---------- */
+
+  rowsEl.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const row = button.closest('.row');
+    if (!row) return;
+    const action = button.dataset.action;
+    if (action === 'remove') {
+      row.remove();
+      refresh();
+    } else if (action === 'up') {
+      if (row.previousElementSibling) rowsEl.insertBefore(row, row.previousElementSibling);
+      refresh();
+    } else if (action === 'down') {
+      if (row.nextElementSibling) rowsEl.insertBefore(row.nextElementSibling, row);
+      refresh();
+    }
+  });
+
+  rowsEl.addEventListener('input', refresh);
+
+  rowsEl.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    const input = event.target;
+    if (!input.matches('input')) return;
+    event.preventDefault();
+    const row = input.closest('.row');
+    if (input.classList.contains('src')) {
+      row.querySelector('.dst').focus();
+    } else {
+      const next = row.nextElementSibling;
+      if (next && next.classList.contains('row')) {
+        next.querySelector('.src').focus();
+      } else {
+        addRow(true);
+      }
+    }
+  });
+
+  document.getElementById('addRow').addEventListener('click', () => addRow(true));
+  archiveInput.addEventListener('input', refresh);
+
+  pickRootBtn.addEventListener('click', pickRoot);
+  pickFilesBtn.addEventListener('click', pickFiles);
+
+  clearRootBtn.addEventListener('click', () => {
+    resetRoot();
+    showToast('已清除根目录');
+  });
+
+  folderPicker.addEventListener('change', () => {
+    if (folderPicker.files && folderPicker.files.length) {
+      setRootFromFileList(folderPicker.files);
+    }
+    folderPicker.value = '';
+  });
+
+  fileFilter.addEventListener('input', renderFileList);
+
+  fileListEl.addEventListener('change', (event) => {
+    const checkbox = event.target.closest('input[type="checkbox"][data-rel]');
+    if (!checkbox) return;
+    if (checkbox.checked) {
+      selected.add(checkbox.dataset.rel);
+    } else {
+      selected.delete(checkbox.dataset.rel);
+    }
+    updateSelectedCount();
+  });
+
+  document.getElementById('selectVisibleBtn').addEventListener('click', () => {
+    visibleFiles().forEach((entry) => selected.add(entry.rel));
+    renderFileList();
+  });
+
+  document.getElementById('clearSelectionBtn').addEventListener('click', () => {
+    selected.clear();
+    renderFileList();
+  });
+
+  addSelectedBtn.addEventListener('click', () => {
+    if (!selected.size) return;
+    const rels = rootFiles
+      .filter((entry) => selected.has(entry.rel))
+      .map((entry) => entry.rel);
+    applyEntries(rels);
+    selected.clear();
+    renderFileList();
+  });
+
+  /* ---------- 导入 / 下载 / 复制 ---------- */
+
+  function buildContent() {
+    return previewEl.textContent;
+  }
+
+  function download() {
+    const content = buildContent();
+    const fileName = stemOf(cleanTarget()) + '.SCX';
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('已生成 ' + fileName);
+  }
+
+  async function copyText() {
+    const content = buildContent();
+    try {
+      await navigator.clipboard.writeText(content);
+      showToast('已复制清单文本');
+    } catch (err) {
+      const textarea = document.createElement('textarea');
+      textarea.value = content;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      textarea.remove();
+      showToast('已复制清单文本');
+    }
+  }
+
+  function loadText(text) {
+    const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const lines = normalized.split('\n');
+    let targetSet = false;
+    const entries = [];
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      const targetMatch = /^target\s*:(.*)$/i.exec(line);
+      if (!targetSet && targetMatch) {
+        const value = targetMatch[1].trim();
+        if (value) archiveInput.value = value;
+        targetSet = true;
+        continue;
+      }
+      const sep = line.indexOf('|');
+      if (sep < 0) continue;
+      const source = line.slice(0, sep).trim();
+      const dest = line.slice(sep + 1).trim();
+      if (source) entries.push({ source, dest });
+    }
+
+    rowsEl.innerHTML = '';
+    if (entries.length === 0) {
+      appendRowElement(false);
+    } else {
+      entries.forEach((entry) => {
+        const row = appendRowElement(false);
+        row.querySelector('.src').value = entry.source;
+        row.querySelector('.dst').value = entry.dest;
+      });
+    }
+    refresh();
+    showToast('已导入 ' + entries.length + ' 条映射');
+  }
+
+  document.getElementById('downloadBtn').addEventListener('click', download);
+  document.getElementById('copyBtn').addEventListener('click', copyText);
+
+  const importInput = document.getElementById('importFile');
+  document.getElementById('importBtn').addEventListener('click', () => importInput.click());
+  importInput.addEventListener('change', async () => {
+    const file = importInput.files && importInput.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      loadText(text);
+    } catch (err) {
+      showToast('读取文件失败');
+    }
+    importInput.value = '';
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    rowsEl.innerHTML = '';
+    archiveInput.value = 'g.zip';
+    resetRoot();
+    appendRowElement(false);
+    refresh();
+    showToast('已清空');
+  });
+
+  // 初始化
+  if (!supportsDirectoryPicker && supportsWebkitDirectory) {
+    rootStatusEl.textContent = '点击「选择根目录」选择文件夹（当前浏览器使用 directory 文件选择方式）。';
+  } else if (!supportsDirectoryPicker && !supportsWebkitDirectory) {
+    rootStatusEl.textContent = '当前浏览器不支持文件夹选择，请使用 Chrome / Edge；仍可手动填写映射。';
+  }
+  appendRowElement(false);
+  refresh();
+})();
+</script>
+</body>
+</html>

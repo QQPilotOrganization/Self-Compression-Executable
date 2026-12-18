@@ -67,7 +67,7 @@ bool loadJob(const std::string& txtPath, InputJob& job)
 
 int main(int argc, char** argv)
 {
-    SetConsoleOutputCP(CP_UTF8);
+    system("chcp 65001>nul");
     if (argc <= 1)
     {
        

@@ -71,6 +71,8 @@ test.txt|docs/test.txt
 SCX.exe <txt文件> [txt文件...]
 ```
 
+使用`scx-generator.html`可以可视化生成该文件(仅 `Chrome` / `Edge` 等浏览器)。
+
 示例：
 
 ```text
